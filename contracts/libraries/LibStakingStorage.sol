@@ -33,7 +33,7 @@ interface IRecieptToken {
 
 library LibStakingStorage {
     bytes32 internal constant STAKING_STORAGE_POSITION =
-        keccak256("blockheadercohort7diamond.staking.storage");
+        keccak256("Jason.staking.storage");
 
     struct Stake {
         uint256 amount;

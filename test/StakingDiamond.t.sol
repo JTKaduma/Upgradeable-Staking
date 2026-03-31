@@ -32,11 +32,7 @@ contract MockStakeToken {
         return true;
     }
 
-    function transferFrom(
-        address from,
-        address to,
-        uint256 amount
-    ) external returns (bool) {
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
         require(balanceOf[from] >= amount, "insufficient balance");
         require(allowance[from][msg.sender] >= amount, "insufficient allowance");
         allowance[from][msg.sender] -= amount;
@@ -118,26 +114,24 @@ contract StakingDiamondTest is Test, IDiamondCut {
             functionSelectors: generateSelectors("StakingContract")
         });
 
-        IDiamondCut(address(diamond)).diamondCut(
-            cut,
-            address(diamondInit),
-            abi.encodeWithSelector(
-                DiamondInit.init.selector,
-                address(stakeTokenContract),
-                address(rewardTokenContract),
-                address(recieptTokenContract)
-            )
-        );
+        IDiamondCut(address(diamond))
+            .diamondCut(
+                cut,
+                address(diamondInit),
+                abi.encodeWithSelector(
+                    DiamondInit.init.selector,
+                    address(stakeTokenContract),
+                    address(rewardTokenContract),
+                    address(recieptTokenContract)
+                )
+            );
     }
 
     function testStakingFacetIsIntegrated() public view {
         DiamondLoupeFacet loupe = DiamondLoupeFacet(address(diamond));
         StakingContract staking = StakingContract(address(diamond));
 
-        assertEq(
-            loupe.facetAddress(StakingContract.stake.selector),
-            address(stakingFacet)
-        );
+        assertEq(loupe.facetAddress(StakingContract.stake.selector), address(stakingFacet));
         assertEq(staking.stakeToken(), address(stakeTokenContract));
         assertEq(staking.rewardToken(), address(rewardTokenContract));
         assertEq(staking.recieptToken(), address(recieptTokenContract));
@@ -198,13 +192,9 @@ contract StakingDiamondTest is Test, IDiamondCut {
         assertEq(stakeTokenContract.balanceOf(USER), 1_000 ether);
         assertEq(recieptTokenContract.balanceOf(USER), 0);
         assertEq(staking.poolTotalStaked(0), 0);
-        assertEq(
-            rewardTokenContract.balanceOf(USER),
-            claimable + withdrawReward
-        );
+        assertEq(rewardTokenContract.balanceOf(USER), claimable + withdrawReward);
 
-        (uint256 amount, , , , uint256 lastUpdateTime, uint256 rewardAccrued, bool active) =
-            staking.userStakes(0, USER, 0);
+        (uint256 amount,,,, uint256 lastUpdateTime, uint256 rewardAccrued, bool active) = staking.userStakes(0, USER, 0);
         assertEq(amount, 0);
         assertEq(lastUpdateTime, block.timestamp);
         assertEq(rewardAccrued, 0);
@@ -239,21 +229,20 @@ contract StakingDiamondTest is Test, IDiamondCut {
 
         IDiamondCut.FacetCut[] memory emptyCut = new IDiamondCut.FacetCut[](0);
         vm.expectRevert(bytes("Staking already initialized"));
-        IDiamondCut(address(diamond)).diamondCut(
-            emptyCut,
-            address(diamondInit),
-            abi.encodeWithSelector(
-                DiamondInit.init.selector,
-                address(stakeTokenContract),
-                address(rewardTokenContract),
-                address(recieptTokenContract)
-            )
-        );
+        IDiamondCut(address(diamond))
+            .diamondCut(
+                emptyCut,
+                address(diamondInit),
+                abi.encodeWithSelector(
+                    DiamondInit.init.selector,
+                    address(stakeTokenContract),
+                    address(rewardTokenContract),
+                    address(recieptTokenContract)
+                )
+            );
     }
 
-    function generateSelectors(
-        string memory facetName
-    ) internal returns (bytes4[] memory selectors) {
+    function generateSelectors(string memory facetName) internal returns (bytes4[] memory selectors) {
         string[] memory cmd = new string[](3);
         cmd[0] = "node";
         cmd[1] = "scripts/genSelectors.js";
@@ -262,9 +251,5 @@ contract StakingDiamondTest is Test, IDiamondCut {
         selectors = abi.decode(res, (bytes4[]));
     }
 
-    function diamondCut(
-        FacetCut[] calldata,
-        address,
-        bytes calldata
-    ) external pure override {}
+    function diamondCut(FacetCut[] calldata, address, bytes calldata) external pure override {}
 }

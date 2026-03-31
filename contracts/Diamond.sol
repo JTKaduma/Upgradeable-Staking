@@ -27,9 +27,7 @@ contract Diamond {
         functionSelectors[0] = IDiamondCut.diamondCut.selector;
         // Populates cut[0]
         cut[0] = IDiamondCut.FacetCut({
-            facetAddress: _diamondCutFacet,
-            action: IDiamondCut.FacetCutAction.Add,
-            functionSelectors: functionSelectors
+            facetAddress: _diamondCutFacet, action: IDiamondCut.FacetCutAction.Add, functionSelectors: functionSelectors
         });
 
         //  Executing the Diamond Cut

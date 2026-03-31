@@ -2,8 +2,7 @@
 pragma solidity ^0.8.0;
 
 library LibAppStorage {
-    bytes32 internal constant APP_STORAGE_POSITION =
-        keccak256("blockheadercohort7diamond.app.storage");
+    bytes32 internal constant APP_STORAGE_POSITION = keccak256("blockheadercohort7diamond.app.storage");
 
     struct Layout {
         uint256 count;

@@ -26,10 +26,7 @@ contract StakingContract {
     }
 
     modifier poolExists(uint256 poolId) {
-        require(
-            poolId < LibStakingStorage.layout().poolCount,
-            "Invalid pool id"
-        );
+        require(poolId < LibStakingStorage.layout().poolCount, "Invalid pool id");
         _;
     }
 
@@ -61,18 +58,11 @@ contract StakingContract {
         return LibStakingStorage.layout().poolsLockDuration[poolId];
     }
 
-    function stakeCount(
-        uint256 poolId,
-        address user
-    ) external view returns (uint256) {
+    function stakeCount(uint256 poolId, address user) external view returns (uint256) {
         return LibStakingStorage.layout().stakeCount[poolId][user];
     }
 
-    function userStakes(
-        uint256 poolId,
-        address user,
-        uint256 stakeId
-    )
+    function userStakes(uint256 poolId, address user, uint256 stakeId)
         external
         view
         returns (
@@ -85,9 +75,7 @@ contract StakingContract {
             bool active
         )
     {
-        LibStakingStorage.Stake storage userStake = LibStakingStorage
-            .layout()
-            .userStakes[poolId][user][stakeId];
+        LibStakingStorage.Stake storage userStake = LibStakingStorage.layout().userStakes[poolId][user][stakeId];
 
         return (
             userStake.amount,
@@ -102,60 +90,35 @@ contract StakingContract {
 
     // this is a helper function that looks at how long a user has been staking and how much they staked,
     // then returns how many rewards they've earned since the last time the rewards were updated
-    function calculateReward(
-        uint256 poolId,
-        address user,
-        uint256 stakeId
-    ) internal view returns (uint256) {
-        LibStakingStorage.Stake storage userStake = LibStakingStorage
-            .layout()
-            .userStakes[poolId][user][stakeId];
+    function calculateReward(uint256 poolId, address user, uint256 stakeId) internal view returns (uint256) {
+        LibStakingStorage.Stake storage userStake = LibStakingStorage.layout().userStakes[poolId][user][stakeId];
 
         if (userStake.amount == 0) return 0;
         uint256 timeElapsed = block.timestamp - userStake.lastUpdateTime;
 
-        uint256 rewards = (userStake.amount *
-            userStake.rewardRate *
-            timeElapsed) / 1e18;
+        uint256 rewards = (userStake.amount * userStake.rewardRate * timeElapsed) / 1e18;
         return rewards;
     }
 
     // this view function returns user staked balance
-    function getPoolTotalStaked(
-        uint256 poolId
-    ) external view returns (uint256) {
+    function getPoolTotalStaked(uint256 poolId) external view returns (uint256) {
         return LibStakingStorage.layout().poolTotalStaked[poolId];
     }
 
-    function getPendingReward(
-        uint256 poolId,
-        uint256 stakeId
-    ) external view poolExists(poolId) returns (uint256) {
-        LibStakingStorage.Stake storage userStake = LibStakingStorage
-            .layout()
-            .userStakes[poolId][msg.sender][stakeId];
-        return
-            userStake.rewardAccrued +
-            calculateReward(poolId, msg.sender, stakeId);
+    function getPendingReward(uint256 poolId, uint256 stakeId) external view poolExists(poolId) returns (uint256) {
+        LibStakingStorage.Stake storage userStake = LibStakingStorage.layout().userStakes[poolId][msg.sender][stakeId];
+        return userStake.rewardAccrued + calculateReward(poolId, msg.sender, stakeId);
     }
 
-    function stake(
-        uint256 poolId,
-        uint256 _amount
-    ) external poolExists(poolId) nonReentrant {
+    function stake(uint256 poolId, uint256 _amount) external poolExists(poolId) nonReentrant {
         LibStakingStorage.Layout storage l = LibStakingStorage.layout();
         require(_amount > 0, "Must Stake Token greater than Zero");
 
         uint256 stakeId = l.stakeCount[poolId][msg.sender];
         uint256 balanceBefore = l.stakeToken.balanceOf(address(this));
-        bool success = l.stakeToken.transferFrom(
-            msg.sender,
-            address(this),
-            _amount
-        );
+        bool success = l.stakeToken.transferFrom(msg.sender, address(this), _amount);
         require(success, "Transfer Failed");
-        uint256 actualReceived = l.stakeToken.balanceOf(address(this)) -
-            balanceBefore;
+        uint256 actualReceived = l.stakeToken.balanceOf(address(this)) - balanceBefore;
         require(actualReceived > 0, "No tokens received");
 
         l.userStakes[poolId][msg.sender][stakeId] = LibStakingStorage.Stake({
@@ -176,19 +139,13 @@ contract StakingContract {
         emit Staked(msg.sender, actualReceived);
     }
 
-    function withdraw(
-        uint256 poolId,
-        uint256 stakeId
-    ) external poolExists(poolId) nonReentrant {
+    function withdraw(uint256 poolId, uint256 stakeId) external poolExists(poolId) nonReentrant {
         LibStakingStorage.Layout storage l = LibStakingStorage.layout();
-        LibStakingStorage.Stake storage stakeStruct = l.userStakes[poolId][
-            msg.sender
-        ][stakeId];
+        LibStakingStorage.Stake storage stakeStruct = l.userStakes[poolId][msg.sender][stakeId];
         require(stakeStruct.active, "pool not active");
         require(block.timestamp >= stakeStruct.unlockTime, "Pool still locked");
 
-        uint256 totalReward = stakeStruct.rewardAccrued +
-            calculateReward(poolId, msg.sender, stakeId);
+        uint256 totalReward = stakeStruct.rewardAccrued + calculateReward(poolId, msg.sender, stakeId);
         uint256 stakedAmount = stakeStruct.amount;
 
         stakeStruct.active = false;
@@ -210,18 +167,12 @@ contract StakingContract {
         emit Withdrawn(msg.sender, stakedAmount);
     }
 
-    function claimRewards(
-        uint256 poolId,
-        uint256 stakeId
-    ) external poolExists(poolId) nonReentrant {
+    function claimRewards(uint256 poolId, uint256 stakeId) external poolExists(poolId) nonReentrant {
         LibStakingStorage.Layout storage l = LibStakingStorage.layout();
-        LibStakingStorage.Stake storage stakeStruct = l.userStakes[poolId][
-            msg.sender
-        ][stakeId];
+        LibStakingStorage.Stake storage stakeStruct = l.userStakes[poolId][msg.sender][stakeId];
         require(stakeStruct.active, "pool not active");
 
-        uint256 rewards = stakeStruct.rewardAccrued +
-            calculateReward(poolId, msg.sender, stakeId);
+        uint256 rewards = stakeStruct.rewardAccrued + calculateReward(poolId, msg.sender, stakeId);
         require(rewards > 0, "Insufficient reward");
 
         stakeStruct.rewardAccrued = 0;
@@ -233,14 +184,9 @@ contract StakingContract {
         emit RewardsClaimed(msg.sender, rewards);
     }
 
-    function emergencyWithdraw(
-        uint256 poolId,
-        uint256 stakeId
-    ) external poolExists(poolId) nonReentrant {
+    function emergencyWithdraw(uint256 poolId, uint256 stakeId) external poolExists(poolId) nonReentrant {
         LibStakingStorage.Layout storage l = LibStakingStorage.layout();
-        LibStakingStorage.Stake storage userStruct = l.userStakes[poolId][
-            msg.sender
-        ][stakeId];
+        LibStakingStorage.Stake storage userStruct = l.userStakes[poolId][msg.sender][stakeId];
         uint256 amount = userStruct.amount;
 
         require(userStruct.active, "pool not active");
@@ -260,10 +206,7 @@ contract StakingContract {
         bool success1 = l.stakeToken.transfer(msg.sender, amountAfterPenalty);
         require(success1, "Transfer failed");
 
-        bool success2 = l.stakeToken.transfer(
-            LibDiamond.contractOwner(),
-            penalty
-        );
+        bool success2 = l.stakeToken.transfer(LibDiamond.contractOwner(), penalty);
         require(success2, "Transfer failed");
 
         emit EmergencyWithdraw(msg.sender, amount);
@@ -273,10 +216,7 @@ contract StakingContract {
     // Market condition changes. Token prices change.
     // This function gives the owner the ability to increase reward to attract more stakers,
     // and also to decrease reward to protcect the reward token supply
-    function updateRewardRate(
-        uint256 poolId,
-        uint256 newRate
-    ) external onlyOwner poolExists(poolId) {
+    function updateRewardRate(uint256 poolId, uint256 newRate) external onlyOwner poolExists(poolId) {
         LibStakingStorage.layout().poolsRewardRate[poolId] = newRate;
     }
 }

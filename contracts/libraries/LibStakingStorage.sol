@@ -2,11 +2,7 @@
 pragma solidity ^0.8.28;
 
 interface IStakingERC20 {
-    function transferFrom(
-        address from,
-        address to,
-        uint256 amount
-    ) external returns (bool);
+    function transferFrom(address from, address to, uint256 amount) external returns (bool);
 
     function transfer(address to, uint256 amount) external returns (bool);
 
@@ -32,8 +28,7 @@ interface IRecieptToken {
 }
 
 library LibStakingStorage {
-    bytes32 internal constant STAKING_STORAGE_POSITION =
-        keccak256("Jason.staking.storage");
+    bytes32 internal constant STAKING_STORAGE_POSITION = keccak256("Jason.staking.storage");
 
     struct Stake {
         uint256 amount;
@@ -66,11 +61,7 @@ library LibStakingStorage {
         }
     }
 
-    function createPool(
-        Layout storage l,
-        uint256 lockDuration,
-        uint256 rewardRate
-    ) internal {
+    function createPool(Layout storage l, uint256 lockDuration, uint256 rewardRate) internal {
         l.poolsRewardRate[l.poolCount] = rewardRate;
         l.poolsLockDuration[l.poolCount] = lockDuration;
         l.poolCount++;
